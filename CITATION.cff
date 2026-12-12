@@ -9,7 +9,4 @@ version: "1.0.0"
 date-released: "2026-12-12"
 license: MIT
 repository-code: "https://github.com/Meb20262027/Eritrea-Seasonal-NDVI-2002-2022"
-  - family-names: "Zhang"
-    given-names: "Hongyan"
-    affiliation: "School of Geographical Sciences, Northeast Normal University"
-et al.
+  
