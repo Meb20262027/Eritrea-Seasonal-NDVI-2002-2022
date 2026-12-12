@@ -1,0 +1,216 @@
+# Load required libraries
+library(tidyverse)
+install.packages("Metrics")
+install.packages("yardstick")
+library(Metrics)      # for rmse()
+library(yardstick)    # for rsq()
+
+# Create the data frame
+ndvi_data <- tribble(
+  ~year, ~MODIS_NDVI, ~EVI, ~Landsat_NDVI,
+  2002, 0.150, 0.098, 0.111,
+  2003, 0.154, 0.102, 0.100,
+  2004, 0.148, 0.097, 0.107,
+  2005, 0.146, 0.097, 0.095,
+  2006, 0.151, 0.101, 0.112,
+  2007, 0.163, 0.113, 0.119,
+  2008, 0.154, 0.099, 0.102,
+  2009, 0.143, 0.095, 0.100,
+  2010, 0.153, 0.101, 0.115,
+  2011, 0.148, 0.097, 0.115,
+  2012, 0.143, 0.097, 0.095,
+  2013, 0.144, 0.098, 0.142,
+  2014, 0.156, 0.103, 0.148,
+  2015, 0.147, 0.094, 0.139,
+  2016, 0.155, 0.102, 0.146,
+  2017, 0.152, 0.098, 0.137,
+  2018, 0.156, 0.103, 0.142,
+  2019, 0.169, 0.113, 0.158,
+  2020, 0.187, 0.119, 0.168,
+  2021, 0.176, 0.115, 0.160,
+  2022, 0.185, 0.115, 0.162
+)
+
+# Compute RMSE and R² for each pair
+results <- tibble(
+  Comparison = c("MODIS vs Landsat", "EVI vs Landsat", "MODIS vs EVI"),
+  RMSE = c(
+    rmse(ndvi_data, truth = Landsat_NDVI, estimate = MODIS_NDVI)$.estimate,
+    rmse(ndvi_data, truth = Landsat_NDVI, estimate = EVI)$.estimate,
+    rmse(ndvi_data, truth = MODIS_NDVI, estimate = EVI)$.estimate
+  ),
+  R_Squared = c(
+    rsq(ndvi_data, truth = Landsat_NDVI, estimate = MODIS_NDVI)$.estimate,
+    rsq(ndvi_data, truth = Landsat_NDVI, estimate = EVI)$.estimate,
+    rsq(ndvi_data, truth = MODIS_NDVI, estimate = EVI)$.estimate
+  )
+)
+
+# Display the result
+print(results)
+
+#################### Ploting ###################################
+install.packages("extrafont")
+library(extrafont)
+
+font_import(prompt = FALSE)
+loadfonts(device = "win")  # for Windows
+fonts()
+theme_set(theme_minimal(base_family = "Times New Roman"))
+
+
+
+# Load libraries
+library(tidyverse)
+library(ggpubr)
+library(patchwork)
+
+# NDVI dataset
+ndvi_data <- tribble(
+  ~year, ~MODIS_NDVI, ~EVI, ~Landsat_NDVI,
+  2002, 0.150, 0.098, 0.111,
+  2003, 0.154, 0.102, 0.100,
+  2004, 0.148, 0.097, 0.107,
+  2005, 0.146, 0.097, 0.095,
+  2006, 0.151, 0.101, 0.112,
+  2007, 0.163, 0.113, 0.119,
+  2008, 0.154, 0.099, 0.102,
+  2009, 0.143, 0.095, 0.100,
+  2010, 0.153, 0.101, 0.115,
+  2011, 0.148, 0.097, 0.115,
+  2012, 0.143, 0.097, 0.095,
+  2013, 0.144, 0.098, 0.142,
+  2014, 0.156, 0.103, 0.148,
+  2015, 0.147, 0.094, 0.139,
+  2016, 0.155, 0.102, 0.146,
+  2017, 0.152, 0.098, 0.137,
+  2018, 0.156, 0.103, 0.142,
+  2019, 0.169, 0.113, 0.158,
+  2020, 0.187, 0.119, 0.168,
+  2021, 0.176, 0.115, 0.160,
+  2022, 0.185, 0.115, 0.162
+)
+
+# Function to calculate RMSE manually
+calc_rmse <- function(actual, predicted) {
+  sqrt(mean((actual - predicted)^2))
+}
+
+# Regression plot function with manual RMSE
+plot_with_rmse <- function(xvar, yvar, xlabel, ylabel, point_col = "steelblue", line_col = "firebrick") {
+  
+  # Fit model
+  model <- lm(as.formula(paste(yvar, "~", xvar)), data = ndvi_data)
+  predicted <- predict(model)
+  actual <- ndvi_data[[yvar]]
+  
+  # Calculate RMSE
+  rmse_val <- calc_rmse(actual, predicted)
+  rmse_lab <- paste("RMSE =", round(rmse_val, 4))
+  
+  ggplot(ndvi_data, aes_string(x = xvar, y = yvar)) +
+    geom_point(color = point_col, size = 2.5) +
+    geom_smooth(method = "lm", color = line_col, se = TRUE, fill = "lightcoral", size = 1) +
+    
+    # R² in top-left
+    stat_cor(method = "pearson", aes(label = paste(..rr.label..)), 
+             size = 4, label.x.npc = 0, label.y.npc = 1) +
+    
+    # RMSE just below R² in top-left
+    annotate("text", x = -Inf, y = Inf, label = rmse_lab,
+             hjust = -0.1, vjust = 3, size = 4, family = "Times New Roman") +
+    
+    labs(
+      title = paste0(xlabel, " vs ", ylabel),
+      x = xlabel,
+      y = ylabel
+    ) +
+    theme_minimal(base_family = "Times New Roman") +
+    theme(
+      plot.title = element_text(face = "bold", size = 13),
+      plot.subtitle = element_text(size = 12),
+      axis.title = element_text(size = 12),
+      legend.position = "none",
+      panel.border = element_rect(colour = "black", fill = NA, size = 1),  # Add outer border
+      panel.background = element_blank()
+    )
+}
+
+plot_with_rmse <- function(xvar, yvar, xlabel, ylabel, point_col = "steelblue", line_col = "firebrick") {
+  
+  # Fit model
+  model <- lm(as.formula(paste(yvar, "~", xvar)), data = ndvi_data)
+  predicted <- predict(model)
+  actual <- ndvi_data[[yvar]]
+  
+  # Calculate RMSE
+  rmse_val <- calc_rmse(actual, predicted)
+  rmse_lab <- paste("RMSE =", round(rmse_val, 4))
+  
+  # Determine position for RMSE label (just below R²)
+  xmin <- min(ndvi_data[[xvar]], na.rm = TRUE)
+  ymax <- max(ndvi_data[[yvar]], na.rm = TRUE)
+  y_rmse <- ymax - 0.085 * (ymax - min(ndvi_data[[yvar]], na.rm = TRUE))  # 10% below top
+  
+  ggplot(ndvi_data, aes_string(x = xvar, y = yvar)) +
+    geom_point(color = point_col, size = 2.5) +
+    geom_smooth(method = "lm", color = line_col,fill = "lightcoral",  se = TRUE, size = 1) +
+    
+    # R² label in top-left corner
+    stat_cor(method = "pearson", aes(label = paste(..rr.label..)),
+             size = 4, label.x.npc = 0, label.y.npc = 1) +
+    
+    # RMSE label just below R² using data coordinates
+    annotate("text", x = xmin, y = y_rmse, label = rmse_lab,
+             hjust = 0, size = 4, family = "Times New Roman") +
+    
+    labs(
+      title = paste0(xlabel, " vs ", ylabel),
+      x = xlabel,
+      y = ylabel
+    ) +
+    theme_minimal(base_family = "Times New Roman") +
+    theme(
+      plot.title = element_text(face = "bold", size = 13),
+      plot.subtitle = element_text(size = 12),
+      axis.title = element_text(size = 12),
+      legend.position = "none",
+      panel.border = element_rect(colour = "black", fill = NA, size = 1),
+      panel.background = element_blank()
+    )
+}
+
+
+
+# Create plots
+plot1 <- plot_with_rmse("MODIS_NDVI", "Landsat_NDVI", "MODIS NDVI", "Landsat NDVI", point_col = "#1b9e77")
+plot2 <- plot_with_rmse("EVI", "Landsat_NDVI", "EVI", "Landsat NDVI", point_col = "#d95f02")
+plot3 <- plot_with_rmse("MODIS_NDVI", "EVI", "MODIS NDVI", "EVI", point_col = "#7570b3")
+
+# Combine all plots
+(plot1 | plot2) / plot3
+
+#### Select only on two elements #######
+
+
+plot1 <- plot_with_rmse("MODIS_NDVI", "Landsat_NDVI", "MODIS NDVI", "Landsat NDVI", point_col = "#1b9e77")
+plot3 <- plot_with_rmse("MODIS_NDVI", "EVI", "MODIS NDVI", "EVI", point_col = "#7570b3")
+
+# Combine plots
+(plot3 | plot1)
+
+############################################# 
+# Create and display each plot one by one
+plot1 <- plot_with_rmse("MODIS_NDVI", "Landsat_NDVI", "MODIS NDVI", "Landsat NDVI", "#1b9e77")
+print(plot1)
+
+plot2 <- plot_with_rmse("EVI", "Landsat_NDVI", "EVI", "Landsat NDVI", "#d95f02")
+print(plot2)
+
+plot3 <- plot_with_rmse("MODIS_NDVI", "EVI", "MODIS NDVI", "EVI", "#7570b3")
+print(plot3)
+
+
+
+
+

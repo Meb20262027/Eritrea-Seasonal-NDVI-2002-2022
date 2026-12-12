@@ -1,0 +1,373 @@
+# Load libraries
+library(ggplot2)
+library(reshape2)  # For melting the data into long format
+library(dplyr)
+
+# Create the seasonal NDVI data
+seasonal_ndvi <- data.frame(
+  Year = 2002:2022,
+  Spring = c(0.13, 0.131, 0.135, 0.133, 0.134, 0.139, 0.141, 0.13, 0.133, 0.135,
+             0.127, 0.127, 0.133, 0.134, 0.137, 0.142, 0.13, 0.139, 0.147, 0.155, 0.157),
+  Summer = c(0.176, 0.177, 0.17, 0.176, 0.173, 0.21, 0.166, 0.167, 0.175, 0.159,
+             0.166, 0.161, 0.175, 0.157, 0.175, 0.162, 0.175, 0.196, 0.19, 0.189, 0.188),
+  Autumn = c(0.185, 0.19, 0.174, 0.186, 0.198, 0.211, 0.185, 0.173, 0.194, 0.185,
+             0.181, 0.187, 0.208, 0.175, 0.204, 0.182, 0.2, 0.228, 0.244, 0.214, 0.232),
+  Winter = c(0.148, 0.15, 0.15, 0.144, 0.141, 0.16, 0.157, 0.149, 0.145, 0.149,
+             0.145, 0.14, 0.145, 0.154, 0.153, 0.15, 0.144, 0.159, 0.172, 0.174, 0.162)
+)
+
+# Reshape to long format
+long_ndvi <- melt(seasonal_ndvi, id.vars = "Year", variable.name = "Season", value.name = "NDVI")
+
+# Fit linear model for each season and extract slope, R², p-value
+trend_stats <- long_ndvi %>%
+  group_by(Season) %>%
+  do({
+    fit <- lm(NDVI ~ Year, data = .)
+    data.frame(
+      Slope = coef(fit)[2],
+      R2 = summary(fit)$r.squared,
+      P = summary(fit)$coefficients[2, 4]
+    )
+  }) %>%
+  mutate(Label = paste0("Slope = ", round(Slope, 4),
+                        "\nR² = ", round(R2, 3),
+                        "\nP = ", signif(P, 3)))
+
+# Join labels with main data for plotting
+long_ndvi_labeled <- left_join(long_ndvi, trend_stats, by = "Season")
+
+
+
+# Plot with facet + stats
+
+
+# Your plot with Times New Roman font
+ggplot(long_ndvi_labeled, aes(x = Year, y = NDVI)) +
+  geom_col(aes(fill = Season), position = "dodge") +
+  geom_smooth(method = "lm", se = FALSE, color = "black", size = 0.7) +
+  facet_wrap(~Season, ncol = 2) +
+  geom_text(
+    data = trend_stats,
+    aes(x = 2008, y = max(long_ndvi$NDVI), label = Label),
+    hjust = 0, vjust = 1,
+    inherit.aes = FALSE,
+    size = 3.5, color = "black",
+    family = "Times New Roman"  # Font for text
+  ) +
+  labs(
+    title = "Seasonal NDVI Trends (2002–2022)",
+    x = "Year",
+    y = "NDVI"
+  ) +
+  theme_minimal() +
+  theme(
+    text = element_text(family = "Times New Roman"),  # Font for all text
+    axis.text.x = element_text(angle = 45, hjust = 1),
+    panel.border = element_rect(colour = "black", fill = NA, size = 1),  # <-- Border line
+    panel.background = element_blank()  # <-- Keep background clean
+  )
+
+
+
+######################################### Exclude R-Square ##############
+# Fit linear model for each season and extract slope, p-value
+trend_stats <- long_ndvi %>%
+  group_by(Season) %>%
+  do({
+    fit <- lm(NDVI ~ Year, data = .)
+    data.frame(
+      Slope = coef(fit)[2],
+      P = summary(fit)$coefficients[2, 4]
+    )
+  }) %>%
+  mutate(Label = paste0("Slope = ", round(Slope, 4),
+                        "\nP = ", signif(P, 3)))
+
+# Join labels with main data for plotting
+long_ndvi_labeled <- left_join(long_ndvi, trend_stats, by = "Season")
+
+
+
+# Your plot with Times New Roman font
+ggplot(long_ndvi_labeled, aes(x = Year, y = NDVI)) +
+  geom_col(aes(fill = Season), position = "dodge") +
+  geom_smooth(method = "lm", se = FALSE, color = "black", size = 0.7) +
+  facet_wrap(~Season, ncol = 2) +
+  geom_text(
+    data = trend_stats,
+    aes(x = 2008, y = max(long_ndvi$NDVI), label = Label),
+    hjust = 0, vjust = 1,
+    inherit.aes = FALSE,
+    size = 3.5, color = "black",
+    family = "Times New Roman"  # Font for text
+  ) +
+  labs(
+    title = "Seasonal NDVI Trends (2002–2022)",
+    x = "Year",
+    y = "NDVI"
+  ) +
+  theme_minimal() +
+  theme(
+    text = element_text(family = "Times New Roman"),  # Font for all text
+    axis.text.x = element_text(angle = 45, hjust = 1),
+    panel.border = element_rect(colour = "black", fill = NA, size = 1),  # <-- Border line
+    panel.background = element_blank()  # <-- Keep background clean
+  )
+
+
+######################### Ridge Plte, using JoyPlote ########
+install.packages("ggridges")
+install.packages("viridis")
+
+library(ggridges)
+library(viridis)
+library(ggplot2)
+
+# Ridge plot
+ggplot(long_ndvi, aes(x = NDVI, y = Season, fill = Season)) +
+  geom_density_ridges(alpha = 0.8, scale = 1.2, rel_min_height = 0.01) +
+  scale_fill_viridis_d(option = "C", begin = 0.2, end = 0.9) +
+  labs(
+    title = "Distribution of Seasonal NDVI (2002–2022)",
+    x = "NDVI Value",
+    y = "Season"
+  ) +
+  theme_minimal(base_family = "Times New Roman") +  # ✅ Set font here
+  theme(legend.position = "none")
+
+
+# Create a heat ridge plot (2D density ridge with gradient fill)
+ggplot(long_ndvi, aes(x = NDVI, y = Season, fill = ..x..)) +
+  geom_density_ridges_gradient(scale = 2.0, rel_min_height = 0.01, size = 0.3) +
+  scale_fill_viridis_c(name = "NDVI", option = "H") +
+  labs(
+    title = "Seasonal NDVI Distribution (2002–2022)",
+    
+    x = "NDVI Value",
+    y = "Season"
+  ) +
+  theme_minimal(base_family = "Times New Roman") +  # ✅ Set font here
+  theme(
+    legend.position = "right",
+    plot.title = element_text(face = "bold", size = 14),
+    plot.subtitle = element_text(size = 12),
+    panel.border = element_rect(colour = "black", fill = NA, size = 1),  # <-- Border line
+    panel.background = element_blank()  # <-- Keep background clean
+  )
+
+
+
+
+
+###### Distributional test ###########################
+# Assuming you have a data frame `df` with columns 'season' (factor) and 'ndvi' (numeric)
+
+# Load libraries
+
+install.packages("FSA")
+install.packages("car")
+install.packages("rstatix")
+
+
+# Load required packages
+library(tidyr)
+library(dplyr)
+library(ggplot2)
+library(car)
+library(FSA)
+
+# 1. Create the seasonal NDVI dataframe
+seasonal_ndvi <- data.frame(
+  Year = 2002:2022,
+  Spring = c(0.13, 0.131, 0.135, 0.133, 0.134, 0.139, 0.141, 0.13, 0.133, 0.135,
+             0.127, 0.127, 0.133, 0.134, 0.137, 0.142, 0.13, 0.139, 0.147, 0.155, 0.157),
+  Summer = c(0.176, 0.177, 0.17, 0.176, 0.173, 0.21, 0.166, 0.167, 0.175, 0.159,
+             0.166, 0.161, 0.175, 0.157, 0.175, 0.162, 0.175, 0.196, 0.19, 0.189, 0.188),
+  Autumn = c(0.185, 0.19, 0.174, 0.186, 0.198, 0.211, 0.185, 0.173, 0.194, 0.185,
+             0.181, 0.187, 0.208, 0.175, 0.204, 0.182, 0.2, 0.228, 0.244, 0.214, 0.232),
+  Winter = c(0.148, 0.15, 0.15, 0.144, 0.141, 0.16, 0.157, 0.149, 0.145, 0.149,
+             0.145, 0.14, 0.145, 0.154, 0.153, 0.15, 0.144, 0.159, 0.172, 0.174, 0.162)
+)
+
+# 2. Convert to long format
+ndvi_long <- pivot_longer(seasonal_ndvi, cols = Spring:Winter, 
+                          names_to = "Season", values_to = "NDVI")
+
+# 3. Visualize
+ggplot(ndvi_long, aes(x = Season, y = NDVI, fill = Season)) +
+  geom_boxplot() +
+  theme_minimal() +
+  labs(title = "NDVI Distribution by Season", x = "Season", y = "NDVI")
+
+# 4. Check normality (Shapiro-Wilk per season)
+ndvi_long %>%
+  group_by(Season) %>%
+  summarise(shapiro_p = shapiro.test(NDVI)$p.value)
+
+# 5. Test homogeneity of variance (Levene's Test)
+leveneTest(NDVI ~ Season, data = ndvi_long)
+
+# 6. Choose test based on assumptions
+
+## Option A: ANOVA (if assumptions met)
+anova_result <- aov(NDVI ~ Season, data = ndvi_long)
+summary(anova_result)
+
+# Post-hoc if ANOVA significant
+TukeyHSD(anova_result)
+
+## Option B: Kruskal-Wallis (if assumptions violated)
+kruskal.test(NDVI ~ Season, data = ndvi_long)
+
+# Post-hoc pairwise Dunn test
+dunnTest(NDVI ~ Season, data = ndvi_long, method = "bonferroni")
+
+
+
+##### Plotting test##########################
+# Load libraries
+library(ggplot2)
+library(ggpubr)
+library(dplyr)
+install.packages("ggpubr")
+# Reorder factor levels (optional for desired order)
+ndvi_long$Season <- factor(ndvi_long$Season, levels = c("Spring", "Summer", "Autumn", "Winter"))
+
+# Basic boxplot
+p <- ggplot(ndvi_long, aes(x = Season, y = NDVI, fill = Season)) +
+  geom_boxplot(outlier.shape = NA, width = 0.6) +
+  geom_jitter(width = 0.1, alpha = 0.6, size = 2) +
+  theme_minimal() +
+  labs(title = "Seasonal NDVI Differences (2002–2022)",
+       y = "NDVI", x = "Season") +
+  scale_fill_brewer(palette = "Set2")
+
+
+library(ggpubr)
+library(extrafont)
+# font_import() # Run this once to import fonts
+loadfonts(device = "win") # Load fonts for Windows
+
+library(ggpubr)
+
+ggplot(ndvi_long, aes(x = Season, y = NDVI, fill = Season)) +
+  geom_boxplot() +
+  stat_compare_means(method = "kruskal.test", label.y = 0.26, 
+                     family = "Times New Roman", size = 3.5) + # Add font family here
+  stat_compare_means(comparisons = list(c("Spring", "Summer"),
+                                        c("Autumn", "Spring"),
+                                        c("Winter", "Autumn")),
+                     method = "wilcox.test", label = "p.signif", hide.ns = TRUE,
+                     family = "Times New Roman") + # Add font family here too
+  theme_minimal() +
+  theme(
+    text = element_text(family = "Times New Roman"), # Main font
+    plot.title = element_text(face = "bold", hjust = 0.5),
+    panel.border = element_rect(color = "black", fill = NA, linewidth = 0.8),
+    # Also ensure axis text and labels use Times New Roman
+    axis.text = element_text(family = "Times New Roman"),
+    axis.title = element_text(family = "Times New Roman"),
+    legend.text = element_text(family = "Times New Roman"),
+    legend.title = element_text(family = "Times New Roman")
+  ) +
+  labs(title = "Seasonal NDVI Comparison",
+       x = "Season", y = "NDVI")
+
+# Add significance using Dunn's test results manually (or use stat_compare_means)
+# We'll annotate key pairs found significant
+p + 
+  annotate("text", x = 1.5, y = 0.17, label = "***", size = 6) +  # Spring vs Summer
+  annotate("text", x = 1, y = 0.165, label = "a", size = 5) +
+  annotate("text", x = 2, y = 0.205, label = "b", size = 5) +
+  annotate("text", x = 3, y = 0.23, label = "b", size = 5) +
+  annotate("text", x = 4, y = 0.165, label = "a", size = 5)
+
+
+############Chi squared plot###########################
+# Parameters
+# Set values
+chi_sq_val <- 68.338
+df <- 3
+alpha <- 0.05
+
+# Generate curve
+x <- seq(0, 80, length.out = 1000)
+y <- dchisq(x, df = df)
+
+# Critical chi-square value at 0.05
+crit_val <- qchisq(1 - alpha, df = df)
+
+
+# Set Times New Roman font
+par(family = "Times New Roman")
+
+# Plot the curve outline first (without drawing it yet)
+plot(x, y, type = "n",  # 'n' for no plotting yet
+     main = expression(paste("Chi-Square Distribution (df = 3)")),
+     xlab = "Chi-Square Value", ylab = "Density")
+
+# Fill area under the curve with light blue
+polygon(c(x, rev(x)), c(y, rep(0, length(y))), col = "lightblue", border = NA)
+
+# Now overlay the curve line
+lines(x, y, lwd = 2, col = "steelblue")
+
+# Add vertical line for observed value
+abline(v = chi_sq_val, col = "red", lwd = 2)
+
+# Add vertical line for critical value
+abline(v = crit_val, col = "darkgreen", lwd = 2, lty = 2)
+
+# Annotate observed value
+text(chi_sq_val, dchisq(chi_sq_val, df), 
+     labels = paste("Observed χ² =", round(chi_sq_val, 2)), 
+     pos = 3, col = "red", font = 2)
+
+# Annotate critical value
+text(crit_val, dchisq(crit_val, df), 
+     labels = paste("Critical χ² =", round(crit_val, 2), "\n(α = 0.05)"), 
+     pos = 4, col = "darkgreen", font = 2)
+
+
+
+
+
+
+
+
+
+# Simplified but statistically accurate version
+chi_sq_val <- 68.338
+df <- 3
+alpha <- 0.05
+
+# Generate curve
+x <- seq(0, 80, length.out = 1000)
+y <- dchisq(x, df = df)
+crit_val <- qchisq(1 - alpha, df = df)
+
+par(family = "Times New Roman")
+plot(x, y, type = "l", lwd = 2, col = "darkblue",
+     main = expression(paste("Chi-Square Distribution (", df == 3, ")")),
+     xlab = expression(paste("Chi-Square Value (", chi^2, ")")), 
+     ylab = "Density",
+     xlim = c(0, 80))
+
+# Shade only the rejection region
+x_reject <- seq(crit_val, max(x), length.out = 500)
+y_reject <- dchisq(x_reject, df = df)
+polygon(c(x_reject, rev(x_reject)), c(y_reject, rep(0, length(y_reject))), 
+        col = "lightblue", border = NA)
+
+# Add critical value line
+abline(v = crit_val, col = "red", lwd = 2, lty = 2)
+abline(v = chi_sq_val, col = "darkgreen", lwd = 2)
+
+legend("topright", 
+       legend = c("Distribution", "Critical Value", "Observed Value",
+                  paste("Rejection Region (α =", alpha, ")")),
+       col = c("darkblue", "red", "darkgreen", "lightblue"),
+       lwd = c(2, 2, 2, 10), lty = c(1, 2, 1, 1),
+       bty = "n")
+
