@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+message: "If you use this code, please cite it as below."
+title: "Eritrea seasonal NDVI 2002–2022: Google Earth Engine and R code"
+authors:
+  - family-names: "Gebreyesus"
+    given-names: "Mebrahtom Zerom"
+    affiliation: "School of Geographical Sciences, Northeast Normal University"
+version: "1.0.0"
+date-released: "2026-12-12"
+license: MIT
+repository-code: "https://github.com/Meb20262027/Eritrea-Seasonal-NDVI-2002-2022"
